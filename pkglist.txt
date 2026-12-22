@@ -7,16 +7,19 @@ bluez
 bluez-utils
 brightnessctl
 cloud-guest-utils
+cups
 dmenu
 dunst
 fastfetch
 feh
 ffmpegthumbnailer
 firefox
+ghostscript
 git
 github-cli
 grub
 gst-plugin-pipewire
+gutenprint
 gvfs
 imagemagick
 jq
@@ -36,6 +39,7 @@ networkmanager
 noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
+nss-mdns
 openssh
 pamixer
 papirus-icon-theme
@@ -54,6 +58,7 @@ sddm
 slock
 spotify-launcher
 sudo
+system-config-printer
 thunar
 ttf-dejavu
 ttf-jetbrains-mono-nerd

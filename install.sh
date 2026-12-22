@@ -76,8 +76,10 @@ if [ -f "$R/system/autorandr-extend.conf" ]; then
   sudo install -m644 "$R/system/autorandr-extend.conf" /etc/systemd/system/autorandr.service.d/extend.conf
 fi
 sudo systemctl daemon-reload
+# Find network printers by name
+grep -q mdns_minimal /etc/nsswitch.conf || sudo sed -i 's/^hosts: mymachines /hosts: mymachines mdns_minimal [NOTFOUND=return] /' /etc/nsswitch.conf
 sudo systemctl disable lightdm 2>/dev/null || true
-for s in NetworkManager bluetooth sddm sddm-status; do sudo systemctl enable "$s" 2>/dev/null || true; done
+for s in NetworkManager bluetooth sddm sddm-status cups.socket avahi-daemon; do sudo systemctl enable "$s" 2>/dev/null || true; done
 if [ $VM = 1 ]; then
   sudo systemctl enable vboxservice 2>/dev/null || true
   sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target   # sleep breaks VMs
