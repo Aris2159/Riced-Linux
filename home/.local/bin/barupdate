@@ -1,0 +1,4 @@
+#!/bin/sh
+# barupdate - tell the status bar to refresh right now.
+# Called by the volume slider, network menu, notification panel and dunst.
+(sleep 0.3; pkill -USR1 -x statusbar) >/dev/null 2>&1 &

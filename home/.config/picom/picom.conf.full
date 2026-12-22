@@ -1,0 +1,57 @@
+# ~/.config/picom/picom.conf - tuned for the VM (no GPU)
+# On the laptop: backend "glx" for smoother effects (and blur).
+
+backend = "glx";
+vsync = false;
+use-damage = false;          # full redraw: no missing patches in the VM
+use-ewmh-active-win = true;  # know which window dwm has focused
+
+corner-radius = 16;
+blur-method = "dual_kawase";
+blur-strength = 2;
+
+# Rounded glow outline around the active window, in the wallpaper accent
+# colour. picomcolor updates shadow-color whenever the wallpaper changes.
+shadow = false;
+shadow-color = "#080008";
+shadow-radius = 16;
+shadow-opacity = 1.0;
+shadow-offset-x = -16;
+shadow-offset-y = -16;
+
+# Per-window rules (later rules win)
+rules = (
+  # Every window: rounded corners
+  { match = "!name = '__none__'"; corner-radius = 16;
+    animations = (
+      { triggers = [ "geometry" ];       preset = "geometry-change"; duration = 0.2; },   # glide to the new spot
+      { triggers = [ "open", "show" ];   preset = "appear";          duration = 0.15; },
+      { triggers = [ "close", "hide" ];  preset = "disappear";       duration = 0.12; }
+    ); },
+
+  # Active window glows, the others are dimmed a little
+  { match = "!focused"; dim = 0.15; },
+  # (glow off: dwm draws the outline, picom rounds it)
+
+  # Bar, menus, fullscreen and popups: no glow, no dimming
+  { match = "class_g = 'dwm'";  corner-radius = 0; dim = 0; shadow = false; blur-background = false; },
+  { match = "class_g = 'Rofi'"; dim = 0; shadow = false; },
+  { match = "fullscreen";       corner-radius = 0; shadow = false; },
+  { match = "name = 'Notifications' || name = 'Quick settings' || name = 'Calendar' || name = 'Wallpapers' || name = 'Power' || name = 'Display' || name = 'Media'";
+    dim = 0; shadow = false; },
+
+  # Notifications: slide in from the right, slide back out to the right
+  { match = "class_g = 'Dunst' || class_i = 'dunst' || name = 'Dunst'";
+    corner-radius = 0; dim = 0; shadow = false;   # dunst rounds its own corners
+    animations = (
+      { triggers = [ "open", "show" ];  preset = "slide-in";  direction = "right"; duration = 0.3; },
+      { triggers = [ "close", "hide" ]; preset = "slide-out"; direction = "right"; duration = 0.25; }
+    ); },
+
+  # Notification panel: slide in from the right
+  { match = "name = 'Notifications'";
+    animations = (
+      { triggers = [ "open", "show" ];  preset = "slide-in";  direction = "right"; duration = 0.3; },
+      { triggers = [ "close", "hide" ]; preset = "slide-out"; direction = "right"; duration = 0.25; }
+    ); }
+);

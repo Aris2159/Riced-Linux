@@ -1,0 +1,15 @@
+#!/bin/sh
+# sddm-status - writes Wi-Fi and Bluetooth status for the login screen
+# to /run/sddm-status.txt, again whenever the network changes (no polling).
+write() {
+  net="󰖪 offline"
+  ssid=$(nmcli -t -f ACTIVE,SSID device wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+  [ -n "$ssid" ] && net="󰖩 $ssid"
+  nmcli -t -f TYPE,STATE device 2>/dev/null | grep -q '^ethernet:connected' && net="󰈀 wired"
+  bt="󰂲 off"
+  if [ -n "$(ls /sys/class/bluetooth 2>/dev/null)" ] && systemctl is-active -q bluetooth \
+     && timeout 2 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then bt="󰂯 on"; fi
+  printf '%s     %s\n' "$net" "$bt" > /run/sddm-status.tmp && mv /run/sddm-status.tmp /run/sddm-status.txt
+}
+write
+nmcli monitor 2>/dev/null | while read -r _; do write; done

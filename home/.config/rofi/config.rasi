@@ -1,0 +1,74 @@
+/* ~/.config/rofi/config.rasi - colours come from colors.rasi (made by wallust) */
+configuration {
+  modi:            "drun,run,window";
+  show-icons:      true;
+  icon-theme:      "Papirus-Dark";
+  font:            "JetBrainsMono Nerd Font 11";
+  drun-display-format: "{name}";
+  display-drun:    "";
+  display-run:     "";
+  display-window:  "";
+  terminal:        "kitty";
+  disable-history: true;
+  sort:            false;
+  me-select-entry: "";               /* single click... */
+  me-accept-entry: "MousePrimary";   /* ...opens straight away */
+}
+
+@import "colors.rasi"
+
+* {
+  background-color: transparent;
+  text-color:       @fg;
+  border-color:     @accent;
+}
+
+window {
+  transparency:     "real";
+  location:         center;
+  anchor:           center;
+  width:            600px;
+  background-color: @bg-trans;
+  border:           2px;
+  border-radius:    16px;
+  padding:          14px;
+}
+
+mainbox  { spacing: 10px; children: [ inputbar, listview ]; }
+
+inputbar {
+  children:         [ prompt, entry ];
+  spacing:          10px;
+  padding:          10px 14px;
+  background-color: @bg-alt;
+  border-radius:    10px;
+}
+prompt   { text-color: @accent; }
+entry    { placeholder: "Search..."; placeholder-color: @fg; }
+
+/* The list shrinks to fit its rows - no empty space, no scrollbar */
+listview {
+  lines:        8;
+  dynamic:      true;
+  fixed-height: false;
+  scrollbar:    false;
+  border:       0;
+  spacing:      4px;
+}
+
+element { padding: 8px 12px; border-radius: 10px; spacing: 10px; }
+
+/* Every row state in theme colours (no default cream rows) */
+element normal.normal, element alternate.normal,
+element normal.active, element alternate.active,
+element normal.urgent, element alternate.urgent {
+  background-color: transparent;
+  text-color:       @fg;
+}
+element selected.normal, element selected.active, element selected.urgent {
+  background-color: @accent;
+  text-color:       @bg;
+}
+
+element-icon { size: 1.4em; }
+element-text { text-color: inherit; vertical-align: 0.5; }

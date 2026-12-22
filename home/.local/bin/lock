@@ -1,0 +1,81 @@
+#!/bin/sh
+# lock - lock screen styled like the SDDM sign-in screen.
+# Tinted wallpaper, clock + date, round logo, user name, password box,
+# Wi-Fi/Bluetooth top right, what's playing under the box.
+# Media/volume keys keep working while locked.
+
+C="$HOME/.cache"
+w=$(cat "$C/current-wallpaper" 2>/dev/null)
+res=$(xrandr 2>/dev/null | awk '/\*/ {print $1; exit}'); [ -n "$res" ] || res=1920x1080
+W=${res%x*}; H=${res#*x}
+font=$(fc-match -f '%{file}' 'JetBrainsMono Nerd Font')
+avatar=/usr/share/sddm/themes/rice/avatar.png
+
+# Wallpaper colours (wallust): background, muted, text, accent
+col() { sed -n "${1}p" "$C/wallust/dwm-colors.txt" 2>/dev/null | tr -d '#'; }
+bg=$(col 1); muted=$(col 2); fg=$(col 3); accent=$(col 5)
+: "${bg:=1e1e2e}" "${muted:=313244}" "${fg:=cdd6f4}" "${accent:=cba6f7}"
+
+# Box size and place (same spot as on the sign-in screen)
+bx0=$((W/2 - 160)); bx1=$((W/2 + 160)); by=$((H*656/1000)); by0=$((by - 23)); by1=$((by + 23))
+
+# Base picture - made again only when wallpaper, size or colours change
+base="$C/lockscreen.png"
+key="$w $res $bg $accent"
+if [ ! -f "$base" ] || [ "$(cat "$C/lockscreen.src" 2>/dev/null)" != "$key" ]; then
+  magick "$w" -resize "${res}^" -gravity center -extent "$res" -alpha off \
+    -fill black -colorize 45% \
+    \( "$avatar" -resize 140x140 \) -gravity center -geometry +0-$((H/100)) -composite \
+    -gravity NorthWest -fill "#${bg}d9" -stroke "#$accent" -strokewidth 2 \
+    -draw "roundrectangle $bx0,$by0 $bx1,$by1 12,12" \
+    -stroke none -fill "#$fg" -font "$font" -pointsize 24 \
+    -gravity center -annotate +0+$((H/10)) "$USER" \
+    -alpha off "$base"
+  echo "$key" > "$C/lockscreen.src"
+fi
+
+# Wi-Fi and Bluetooth (top right, like the sign-in screen)
+net="󰖪 offline"
+ssid=$(nmcli -t -f ACTIVE,SSID device wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+[ -n "$ssid" ] && net="󰖩 $ssid"
+nmcli -t -f TYPE,STATE device 2>/dev/null | grep -q '^ethernet:connected' && net="󰈀 wired"
+bt="󰂲 off"
+[ -n "$(ls /sys/class/bluetooth 2>/dev/null)" ] && systemctl is-active -q bluetooth \
+  && timeout 1 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && bt="󰂯 on"
+
+# What's playing (under the password box, nothing if nothing plays)
+song=""
+case "$(playerctl status 2>/dev/null)" in
+  Playing) song="󰎆  $(playerctl metadata --format '{{title}} - {{artist}}   ({{playerName}})' 2>/dev/null)" ;;
+  Paused)  song="󰏤  $(playerctl metadata --format '{{title}} - {{artist}}   ({{playerName}})' 2>/dev/null)" ;;
+esac
+
+vol="󰕾 $(pamixer --get-volume 2>/dev/null)%"
+shown="$C/lockscreen-now.png"
+magick "$base" -font "$font" -fill "#$fg" \
+  -pointsize 18 -gravity NorthEast -annotate +30+30 "$vol     $net     $bt" \
+  -pointsize 20 -gravity center -annotate +0+$((H/4)) "$song" \
+  -alpha off "$shown" 2>/dev/null || shown="$base"
+
+# picom off while locked, so nothing changes the lock screen
+pkill -x picom; sleep 0.3
+i3lock -n -i "$shown" -c "$bg" -e \
+  --force-clock --time-str="%I:%M %p" --date-str="%A, %d %B %Y" \
+  --time-font="JetBrainsMono Nerd Font" --date-font="JetBrainsMono Nerd Font" \
+  --verif-font="JetBrainsMono Nerd Font" --wrong-font="JetBrainsMono Nerd Font" \
+  --time-size=72 --date-size=20 --verif-size=16 --wrong-size=16 \
+  --time-pos="w/2:h*0.19" --date-pos="tx:ty+50" \
+  --time-color="${fg}ff" --date-color="${fg}cc" \
+  --ind-pos="w/2+135:h*0.656" --radius=12 --ring-width=4 \
+  --inside-color=00000000 --ring-color="${muted}ff" \
+  --line-color=00000000 --separator-color=00000000 \
+  --keyhl-color="${accent}ff" --bshl-color="${accent}88" \
+  --insidever-color=00000000 --ringver-color="${accent}ff" \
+  --insidewrong-color=00000000 --ringwrong-color="ff5555ff" \
+  --verif-pos="w/2:h*0.656+6" --wrong-pos="w/2:h*0.656+6" \
+  --verif-color="${fg}ff" --wrong-color="ff5555ff" \
+  --verif-text="Checking..." --wrong-text="Wrong password" --noinput-text="" \
+  --pass-media-keys --pass-volume-keys --pass-screen-keys --pass-power-keys
+
+# Unlocked: compositor back on
+picom -b

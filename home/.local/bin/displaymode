@@ -1,0 +1,30 @@
+#!/bin/sh
+# displaymode extend|pc|second|duplicate - like Windows' Win+P.
+# "pc" = the built-in screen (laptop), "second" = the external one.
+
+outs=$(xrandr --query | awk '/ connected/ {print $1}')
+int=$(printf '%s\n' $outs | grep -E '^(eDP|LVDS|DSI)' | head -n1)
+[ -z "$int" ] && int=$(printf '%s\n' $outs | head -n1)
+ext=$(printf '%s\n' $outs | grep -vx "$int" | head -n1)
+
+if [ -z "$ext" ]; then
+  notify-send -h string:x-dunst-stack-tag:display "Display" "Only one screen is connected"
+  exit 0
+fi
+
+case "$1" in
+  extend)    xrandr --output "$int" --auto --primary --output "$ext" --auto --right-of "$int" ;;
+  pc)        xrandr --output "$int" --auto --primary --output "$ext" --off ;;
+  second)    xrandr --output "$ext" --auto --primary --output "$int" --off ;;
+  duplicate) xrandr --output "$int" --auto --primary --output "$ext" --auto --same-as "$int" ;;
+  *)         echo "usage: displaymode extend|pc|second|duplicate"; exit 1 ;;
+esac
+
+# Wallpaper and brightness again for the new screen layout
+sleep 1
+w=$(cat "$HOME/.cache/current-wallpaper" 2>/dev/null)
+[ -f "$w" ] && feh --bg-fill "$w"
+"$HOME/.local/bin/bright" set "$("$HOME/.local/bin/bright")"
+# Remember this choice for this monitor (autorandr uses it next time)
+command -v autorandr >/dev/null && autorandr --save "$(xrandr --query | awk '/ connected/ {printf "%s-", $1}')mode" --force >/dev/null 2>&1
+notify-send -h string:x-dunst-stack-tag:display "Display" "Mode: $1"

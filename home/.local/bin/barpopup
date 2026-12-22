@@ -1,0 +1,20 @@
+#!/bin/sh
+# barpopup NAME LEFT RIGHT Y SCREENRIGHT
+# Opens one bar popup right under its button (dwm passes the button's
+# position). Clicking the same button again closes it; opening another
+# popup closes the one that was open.
+
+name="$1"
+export POPUP_X="$2" POPUP_R="$3" POPUP_Y="$4" POPUP_SW="$5"
+
+# Same popup already open? Then this click closes it.
+if pgrep -f "bin/$name" >/dev/null; then
+  pkill -f "bin/$name"; pkill -x rofi
+  exit 0
+fi
+
+# Close any other popup first
+pkill -f 'bin/(quicksettings|calpopup|notifpanel|wifimenu|iconmenu|mediapopup)'
+pkill -x rofi
+
+exec "$HOME/.local/bin/$name"

@@ -1,0 +1,9 @@
+#!/bin/sh
+# btmenu - Bluetooth devices (pair, connect, headphones...)
+# Shows a short message instead of an error if there is no adapter (VM).
+if [ -z "$(ls /sys/class/bluetooth 2>/dev/null)" ]; then
+  notify-send -h string:x-dunst-stack-tag:bluetooth "Bluetooth" "No Bluetooth adapter found on this computer"
+  exit 0
+fi
+systemctl is-active -q bluetooth || notify-send -h string:x-dunst-stack-tag:bluetooth "Bluetooth" "Bluetooth service is off - run: sudo systemctl enable --now bluetooth"
+exec blueman-manager

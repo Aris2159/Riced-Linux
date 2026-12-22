@@ -1,0 +1,20 @@
+#!/bin/sh
+# picomcolor - give picom's window outline a colour from the wallpaper
+# palette (the colours wallust writes for dwm), then reload picom.
+
+# Which palette colour (lines of ~/.cache/wallust/dwm-colors.txt):
+#   1 = background (default)   2 = muted   3 = text   5 = accent
+COLOUR=1
+DARK=45   # brightness in % (100 = as is, lower = darker)
+
+c=$(sed -n "${COLOUR}p" "$HOME/.cache/wallust/dwm-colors.txt" 2>/dev/null)
+case "$c" in \#??????) ;; *) exit 0 ;; esac
+
+hex=${c#\#}
+r=$((0x${hex%????}))
+g=$((0x$(printf '%s' "$hex" | cut -c3-4)))
+b=$((0x${hex#????}))
+c=$(printf '#%02X%02X%02X' $((r * DARK / 100)) $((g * DARK / 100)) $((b * DARK / 100)))
+
+sed -i "s/^shadow-color = .*/shadow-color = \"$c\";/" "$HOME/.config/picom/picom.conf"
+pkill -USR1 -x picom

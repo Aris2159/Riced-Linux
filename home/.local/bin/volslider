@@ -1,0 +1,3 @@
+#!/bin/sh
+# volslider - opens the quick settings popup (volume + brightness)
+exec "$HOME/.local/bin/quicksettings"

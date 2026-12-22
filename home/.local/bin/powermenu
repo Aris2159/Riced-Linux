@@ -1,0 +1,8 @@
+#!/bin/sh
+# powermenu - lock, log out, sleep, restart, power off (Alt+X or the 󰐥 on the bar)
+exec "$HOME/.local/bin/iconmenu" "Power" \
+  "󰌾|Lock|$HOME/.local/bin/lock" \
+  "󰍃|Log out|rm -f /tmp/dwm-restart; pkill -x dwm" \
+  "󰤄|Sleep|systemctl suspend" \
+  "󰜉|Restart|systemctl reboot" \
+  "󰐥|Power off|systemctl poweroff"

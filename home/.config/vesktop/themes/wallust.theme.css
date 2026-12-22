@@ -1,0 +1,44 @@
+/**
+ * @name Wallust
+ * @description Colours from the current wallpaper (made by wallust)
+ * @author rice
+ * @version 1.0
+ */
+:root, .theme-dark, .theme-darker, .theme-midnight, .visual-refresh {
+  --background-primary:          #130013;
+  --background-secondary:        #130013;
+  --background-secondary-alt:    #130013;
+  --background-tertiary:         #130013;
+  --background-floating:         #130013;
+  --background-accent:           #8270AC;
+  --background-modifier-hover:   #8270AC55;
+  --background-modifier-selected:#8270AC88;
+  --channeltextarea-background:  #130013;
+  --modal-background:            #130013;
+  --bg-base-primary:             #130013;
+  --bg-base-secondary:           #130013;
+  --bg-base-tertiary:            #130013;
+  --bg-surface-raised:           #130013;
+  --bg-surface-overlay:          #130013;
+  --background-base-lowest:      #130013;
+  --background-base-lower:       #130013;
+  --background-base-low:         #130013;
+  --background-surface-high:     #130013;
+  --background-surface-higher:   #130013;
+  --background-surface-highest:  #8270AC;
+  --text-normal:                 #D4C3FE;
+  --text-default:                #D4C3FE;
+  --text-muted:                  #B9A1F6;
+  --header-primary:              #D4C3FE;
+  --header-secondary:            #B9A1F6;
+  --interactive-normal:          #B9A1F6;
+  --interactive-hover:           #D4C3FE;
+  --interactive-active:          #D4C3FE;
+  --channels-default:            #B9A1F6;
+  --brand-experiment:            #554DBF;
+  --brand-500:                   #554DBF;
+  --text-link:                   #554DBF;
+  --button-filled-brand-background: #554DBF;
+  --control-brand-foreground:    #554DBF;
+}
+::selection { background: #554DBF; color: #130013; }

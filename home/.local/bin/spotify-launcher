@@ -1,0 +1,17 @@
+#!/bin/sh
+# Opens Spotify in the wallpaper colours.
+# First run after logging in: sets up spicetify by itself. After that: refreshes colours.
+S="$HOME/.local/share/spotify-launcher/install/usr/share/spotify"
+P="$HOME/.config/spotify/prefs"
+C="$HOME/.config/spicetify/Themes/Wallust/color.ini"
+[ -f "$C" ] && sed -i 's/= *#/= /' "$C"   # spicetify wants colours without "#"
+if command -v spicetify >/dev/null && [ -d "$S" ] && [ -f "$P" ]; then
+  if [ ! -f "$HOME/.cache/spicetify-ready" ]; then
+    spicetify >/dev/null 2>&1
+    spicetify config spotify_path "$S" prefs_path "$P" current_theme Wallust color_scheme Base >/dev/null 2>&1
+    spicetify backup apply >/dev/null 2>&1 && touch "$HOME/.cache/spicetify-ready"
+  else
+    spicetify refresh >/dev/null 2>&1 || spicetify backup apply >/dev/null 2>&1
+  fi
+fi
+exec /usr/bin/spotify-launcher "$@"

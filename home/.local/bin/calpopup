@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+# calpopup - live clock (HH:MM:SS AM/PM) and a calendar.
+# Opens right under the date on the bar (position from barpopup), or at
+# the mouse when run by hand. Arrows move between months and years;
+# "Today" jumps back. Esc or click away to close.
+
+import os
+import time
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, GLib
+
+
+def place(win):
+    """Put the popup right under its bar button - always the same spot."""
+    try:
+        x = int(os.environ["POPUP_X"])
+        y = int(os.environ["POPUP_Y"])
+        sw = int(os.environ["POPUP_SW"])
+    except (KeyError, ValueError):
+        win.set_position(Gtk.WindowPosition.MOUSE)   # run by hand
+        return
+    w = win.get_preferred_width()[1]
+    x = max(8, min(x, sw - w - 8))                    # stay on screen
+    win.move(x, y + 6)
+
+
+class CalendarPopup(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Calendar")
+        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)   # dwm floats dialogs
+        self.set_decorated(False)
+        self.get_style_context().add_class("popup")   # rounded themed border
+        self.set_keep_above(True)
+        self.set_skip_taskbar_hint(True)
+        self.set_border_width(18)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.add(box)
+
+        # Big live clock + date
+        self.clock = Gtk.Label()
+        self.date = Gtk.Label()
+        box.pack_start(self.clock, False, False, 0)
+        box.pack_start(self.date, False, False, 4)
+
+        # Calendar with month/year arrows
+        self.cal = Gtk.Calendar()
+        box.pack_start(self.cal, False, False, 0)
+
+        # Jump back to today
+        today = Gtk.Button(label="Today")
+        today.connect("clicked", self.go_today)
+        box.pack_start(today, False, False, 0)
+
+        self.tick()
+        GLib.timeout_add(1000, self.tick)   # update every second
+
+        # Close with Esc or when you click somewhere else
+        self.connect("key-press-event",
+                     lambda w, e: Gtk.main_quit() if e.keyval == Gdk.KEY_Escape else None)
+        self.connect("focus-out-event", lambda *a: Gtk.main_quit())
+        self.connect("destroy", Gtk.main_quit)
+
+    def tick(self):
+        self.clock.set_markup(
+            f"<span size='xx-large' weight='bold'>{time.strftime('%I:%M:%S %p')}</span>")
+        self.date.set_text(time.strftime("%A, %d %B %Y"))
+        return True   # keep the timer running
+
+    def go_today(self, *args):
+        t = time.localtime()
+        self.cal.select_month(t.tm_mon - 1, t.tm_year)
+        self.cal.select_day(t.tm_mday)
+
+
+win = CalendarPopup()
+place(win)
+win.show_all()
+Gtk.main()

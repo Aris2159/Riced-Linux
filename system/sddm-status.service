@@ -1,0 +1,10 @@
+[Unit]
+Description=Wi-Fi and Bluetooth status for the login screen
+After=NetworkManager.service bluetooth.service
+
+[Service]
+ExecStart=/usr/local/bin/sddm-status
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,91 @@
+#!/bin/sh
+# wifimenu - network menu: Wi-Fi on/off, every saved connection (wired,
+# Wi-Fi, VPN), nearby Wi-Fi, and network settings. Handles school/work
+# networks that need a username + password (802.1X).
+
+notify() { notify-send -h string:x-dunst-stack-tag:network "Network" "$1"; }
+list=$(mktemp); acts=$(mktemp); trap 'rm -f "$list" "$acts"' EXIT
+
+# add LABEL ICON ACTION VALUE [SECURITY] -> one menu line + its action
+add() {
+  printf '%s\0icon\x1f%s\n' "$1" "$2" >> "$list"
+  printf '%s\t%s\t%s\n' "$3" "$4" "$5" >> "$acts"
+}
+
+# Wi-Fi switch
+if [ "$(nmcli radio wifi)" = enabled ]; then
+  add "Wi-Fi is ON  -  click to turn off" network-wireless radio off
+else
+  add "Wi-Fi is OFF  -  click to turn on" network-wireless-offline radio on
+fi
+
+# Saved connections, connected ones first
+nmcli -t -f NAME,TYPE,ACTIVE connection show | sort -t: -k3,3r |
+while IFS=: read -r name type active; do
+  case $type in
+    loopback) continue ;;
+    *ethernet*) icon=network-wired ;;
+    *wireless*) icon=network-wireless ;;
+    *) icon=network-vpn ;;
+  esac
+  if [ "$active" = yes ]; then add "$name  -  connected  (click to disconnect)" "$icon" down "$name"
+  else add "$name  -  saved  (click to connect)" "$icon" up "$name"; fi
+done
+
+# Nearby Wi-Fi that isn't saved yet
+if [ "$(nmcli radio wifi)" = enabled ]; then
+  nmcli device wifi rescan 2>/dev/null
+  saved=$(nmcli -t -f NAME connection show)
+  nmcli -t -f SSID,SECURITY,SIGNAL device wifi list | awk -F: '$1 != "" && !seen[$1]++' |
+  while IFS=: read -r ssid sec sig; do
+    printf '%s\n' "$saved" | grep -Fxq "$ssid" && continue
+    if [ -z "$sec" ] || [ "$sec" = "--" ]; then lock="open"; else lock="🔒 $sec"; fi
+    add "$ssid  -  $sig%  $lock" network-wireless-signal-good new "$ssid" "$sec"
+  done
+fi
+
+add "Network settings" preferences-system-network settings -
+
+# Open right under the network button (fixed spot), or centred if run by hand
+W=560
+if [ -n "$POPUP_X" ]; then
+  x=$POPUP_X; [ $((x + W + 8)) -gt "$POPUP_SW" ] && x=$((POPUP_SW - W - 8))
+  pos="window { location: north west; anchor: north west; x-offset: ${x}px; y-offset: $((POPUP_Y + 6))px; width: ${W}px; }"
+else
+  pos="window { width: ${W}px; }"
+fi
+
+i=$(rofi -dmenu -i -format i -show-icons -p "󰖩 Network" \
+  -theme-str "$pos listview { lines: 12; }" < "$list")
+[ -z "$i" ] && exit 0
+
+line=$(sed -n "$((i + 1))p" "$acts")
+kind=$(printf '%s' "$line" | cut -f1)
+val=$(printf '%s' "$line" | cut -f2)
+sec=$(printf '%s' "$line" | cut -f3)
+
+case "$kind" in
+  radio)    nmcli radio wifi "$val" && notify "Wi-Fi turned $val" ;;
+  down)     nmcli connection down "$val" && notify "Disconnected: $val" ;;
+  up)       nmcli connection up "$val" && notify "Connected: $val" || notify "Failed: $val" ;;
+  settings) nm-connection-editor & ;;
+  new)
+    ssid="$val"
+    case "$sec" in
+      *802.1X*)   # School/work: username + password (PEAP/MSCHAPv2)
+        user=$(rofi -dmenu -p "Username" < /dev/null) || exit
+        pass=$(rofi -dmenu -password -p "Password" < /dev/null) || exit
+        iface=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi"{print $1; exit}')
+        nmcli connection add type wifi con-name "$ssid" ifname "$iface" ssid "$ssid" \
+          wifi-sec.key-mgmt wpa-eap 802-1x.eap peap 802-1x.phase2-auth mschapv2 \
+          802-1x.identity "$user" 802-1x.password "$pass" \
+          802-1x.ca-cert /etc/ssl/certs/ca-certificates.crt >/dev/null &&
+        nmcli connection up "$ssid" && notify "Connected to $ssid" || notify "Failed: $ssid (check username/password)" ;;
+      ""|--)      # Open network
+        nmcli device wifi connect "$ssid" && notify "Connected to $ssid" || notify "Failed: $ssid" ;;
+      *)          # Normal password
+        pass=$(rofi -dmenu -password -p "Password for $ssid" < /dev/null) || exit
+        nmcli device wifi connect "$ssid" password "$pass" && notify "Connected to $ssid" || notify "Failed: $ssid (wrong password?)" ;;
+    esac ;;
+esac
+barupdate

@@ -1,0 +1,28 @@
+#!/bin/sh
+# bright - get or set screen brightness (0-100).
+#   bright          -> prints the current value
+#   bright set 60   -> sets it to 60%
+# Real backlight only on real hardware (laptop). In a VM, or with no
+# backlight, it dims the picture with xrandr instead (never below 20%).
+
+cache="$HOME/.cache/brightness"
+
+if ! systemd-detect-virt -q && ls /sys/class/backlight/* >/dev/null 2>&1; then
+  case "$1" in
+    set) brightnessctl -q set "$2%" ;;
+    *)   brightnessctl -m | cut -d, -f4 | tr -d % ;;
+  esac
+else
+  case "$1" in
+    set)
+      v=$2; [ "$v" -lt 20 ] && v=20
+      echo "$v" > "$cache"
+      for o in $(xrandr --listactivemonitors | awk 'NR>1 {print $NF}'); do
+        xrandr --output "$o" --brightness "$(awk "BEGIN {print $v / 100}")"
+      done ;;
+    *)
+      v=$(cat "$cache" 2>/dev/null)
+      case "$v" in ''|*[!0-9]*) v=100 ;; esac
+      echo "$v" ;;
+  esac
+fi

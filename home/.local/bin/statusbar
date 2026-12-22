@@ -1,0 +1,75 @@
+#!/bin/sh
+# statusbar - text in dwm's bar:
+#   battery | brightness | volume | network | date | notifications
+# Battery only shows on machines that have one (laptop).
+# Refreshes every 2 seconds, and straight away on USR1 (sent by barupdate).
+# Parts are separated by "|" - dwm's clickstatus uses that to find the
+# button you clicked. Don't put "|" inside a part.
+
+update() {
+  parts=""
+  add() { if [ -z "$parts" ]; then parts=" $1"; else parts="$parts | $1"; fi; }
+
+  # Now playing (only while something is playing or paused)
+  st=$(playerctl status 2>/dev/null)
+  if [ "$st" = Playing ] || [ "$st" = Paused ]; then
+    t=$(playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null | tr -d '|' | cut -c1-32)
+    if [ "$st" = Playing ]; then add "󰎆 $t"; else add "󰏤 $t"; fi
+  fi
+
+  # Battery (laptop only)
+  [ -d /sys/class/power_supply/BAT0 ] && add "󰁹 $(cat /sys/class/power_supply/BAT0/capacity)%"
+
+  # Brightness (real backlight, or software dimming in the VM)
+  b=$("$HOME/.local/bin/bright" 2>/dev/null)
+  add "󰃠 ${b:-100}%"
+
+  # Volume
+  if [ "$(pamixer --get-mute 2>/dev/null)" = true ]; then add "󰝟 mute"
+  else add "󰕾 $(pamixer --get-volume 2>/dev/null)%"; fi
+
+  # Bluetooth (only on machines with an adapter)
+  if systemctl is-active -q bluetooth && timeout 1 bluetoothctl list 2>/dev/null | grep -q Controller; then
+    if timeout 1 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
+      dev=$(timeout 1 bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3-)
+      add "󰂯 ${dev:-on}"
+    else
+      add "󰂲 off"
+    fi
+  else
+    add "󰂲"   # no Bluetooth adapter - click for Bluetooth settings
+  fi
+
+  # Network: wired, Wi-Fi name, or off
+  net="󰖪 off"
+  ssid=$(nmcli -t -f ACTIVE,SSID device wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+  [ -n "$ssid" ] && net="󰖩 $ssid"
+  nmcli -t -f TYPE,STATE device 2>/dev/null | grep -q '^ethernet:connected' && net="󰈀 wired"
+  add "$net"
+
+  # Date and time (12-hour)
+  add "󰃭 $(date '+%a %d %b %I:%M %p')"
+
+  # Notifications: bell + count (shown + past), bell-off if paused
+  if [ "$(dunstctl is-paused 2>/dev/null)" = true ]; then add "󰂛"
+  else
+    h=$(dunstctl count history 2>/dev/null || echo 0)
+    d=$(dunstctl count displayed 2>/dev/null || echo 0)
+    add "󰂚 $((h + d))"
+  fi
+
+  # Power button
+  add "󰐥"
+
+  xsetroot -name "$parts "
+}
+
+# USR1 only cuts the 2-second wait short. The refresh itself always runs
+# in the loop, one at a time, so two refreshes can never mix their text.
+trap 'kill "$sp" 2>/dev/null' USR1
+
+while true; do
+  update
+  sleep 2 & sp=$!
+  wait "$sp"
+done

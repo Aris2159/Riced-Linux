@@ -1,0 +1,30 @@
+#!/bin/sh
+# getwall - download images into ~/wallpapers.
+# Usage: getwall URL [URL...]   download one or more image links
+#        getwall                popup asks for a link (paste with Ctrl+V)
+# Tip: in Firefox, right-click an image -> "Copy Image Link".
+
+DIR="$HOME/wallpapers"
+mkdir -p "$DIR"
+notify() { notify-send "getwall" "$1"; echo "$1"; }
+
+# No link given? Ask in a rofi popup.
+[ $# -eq 0 ] && set -- "$(rofi -dmenu -p ' Image link' < /dev/null)"
+
+n=0
+for url in "$@"; do
+  [ -z "$url" ] && continue
+  n=$((n + 1))
+  tmp=$(mktemp)
+  # Download, then make sure it really is an image
+  if curl -fsSL "$url" -o "$tmp" && magick identify "$tmp" >/dev/null 2>&1; then
+    ext=$(magick identify -format '%m' "$tmp[0]" | tr 'A-Z' 'a-z')
+    [ "$ext" = jpeg ] && ext=jpg
+    name="wall-$(date +%Y%m%d-%H%M%S)-$n.$ext"
+    mv "$tmp" "$DIR/$name"
+    notify "Saved $name"
+  else
+    rm -f "$tmp"
+    notify "Not an image (use 'Copy Image Link'): $url"
+  fi
+done

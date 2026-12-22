@@ -1,0 +1,11 @@
+#!/bin/sh
+# airplane - Wi-Fi and Bluetooth off / back on
+t="-h string:x-dunst-stack-tag:airplane"
+if [ "$(nmcli radio wifi)" = enabled ]; then
+  nmcli radio all off; bluetoothctl power off >/dev/null 2>&1
+  notify-send $t "󰀝  Airplane mode on" "Wi-Fi and Bluetooth are off"
+else
+  nmcli radio all on; bluetoothctl power on >/dev/null 2>&1
+  notify-send $t "󰀞  Airplane mode off" "Wi-Fi and Bluetooth are back on"
+fi
+pkill -USR1 -x statusbar

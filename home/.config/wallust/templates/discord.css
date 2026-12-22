@@ -1,0 +1,44 @@
+/**
+ * @name Wallust
+ * @description Colours from the current wallpaper (made by wallust)
+ * @author rice
+ * @version 1.0
+ */
+:root, .theme-dark, .theme-darker, .theme-midnight, .visual-refresh {
+  --background-primary:          {{background}};
+  --background-secondary:        {{color0}};
+  --background-secondary-alt:    {{color0}};
+  --background-tertiary:         {{background}};
+  --background-floating:         {{background}};
+  --background-accent:           {{color8}};
+  --background-modifier-hover:   {{color8}}55;
+  --background-modifier-selected:{{color8}}88;
+  --channeltextarea-background:  {{color0}};
+  --modal-background:            {{background}};
+  --bg-base-primary:             {{background}};
+  --bg-base-secondary:           {{color0}};
+  --bg-base-tertiary:            {{background}};
+  --bg-surface-raised:           {{color0}};
+  --bg-surface-overlay:          {{background}};
+  --background-base-lowest:      {{background}};
+  --background-base-lower:       {{background}};
+  --background-base-low:         {{color0}};
+  --background-surface-high:     {{color0}};
+  --background-surface-higher:   {{color0}};
+  --background-surface-highest:  {{color8}};
+  --text-normal:                 {{foreground}};
+  --text-default:                {{foreground}};
+  --text-muted:                  {{color7}};
+  --header-primary:              {{foreground}};
+  --header-secondary:            {{color7}};
+  --interactive-normal:          {{color7}};
+  --interactive-hover:           {{foreground}};
+  --interactive-active:          {{foreground}};
+  --channels-default:            {{color7}};
+  --brand-experiment:            {{color4}};
+  --brand-500:                   {{color4}};
+  --text-link:                   {{color12}};
+  --button-filled-brand-background: {{color4}};
+  --control-brand-foreground:    {{color4}};
+}
+::selection { background: {{color4}}; color: {{background}}; }

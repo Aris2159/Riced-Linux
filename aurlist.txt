@@ -1,0 +1,5 @@
+i3lock-color
+python-pywalfox
+spicetify-cli
+vesktop-bin
+wallust

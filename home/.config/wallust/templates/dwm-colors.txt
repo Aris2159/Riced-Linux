@@ -1,0 +1,5 @@
+{{background}}
+{{color8}}
+{{foreground}}
+{{background}}
+{{color4}}

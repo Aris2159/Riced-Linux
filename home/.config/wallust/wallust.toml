@@ -1,0 +1,13 @@
+# ~/.config/wallust/wallust.toml
+# Each template is filled with wallpaper colours and written to its target.
+[templates]
+dwm   = { template = '/home/aris/.config/wallust/templates/colors-dwm.h',      target = '/home/aris/.local/src/dwm/colors-dwm.h' }
+rofi  = { template = '/home/aris/.config/wallust/templates/colors-rofi.rasi',  target = '/home/aris/.config/rofi/colors.rasi' }
+kitty = { template = '/home/aris/.config/wallust/templates/colors-kitty.conf', target = '/home/aris/.config/kitty/colors.conf' }
+dwmlive = { template = '/home/aris/.config/wallust/templates/dwm-colors.txt', target = '/home/aris/.cache/wallust/dwm-colors.txt' }
+dunst = { template = '/home/aris/.config/wallust/templates/dunstrc', target = '/home/aris/.config/dunst/dunstrc' }
+gtk = { template = '/home/aris/.config/wallust/templates/gtk.css', target = '/home/aris/.config/gtk-3.0/gtk.css' }
+greeter = { template = '/home/aris/.config/wallust/templates/greeter.css', target = '/usr/share/themes/Wallust/gtk-3.0/gtk.css' }
+sddm = { template = '/home/aris/.config/wallust/templates/sddm-theme.conf', target = '/usr/share/sddm/themes/rice/theme.conf' }
+spotify = { template = '/home/aris/.config/wallust/templates/colors-spotify.ini', target = '/home/aris/.config/spicetify/Themes/Wallust/color.ini' }
+discord = { template = '/home/aris/.config/wallust/templates/discord.css', target = '/home/aris/.config/vesktop/themes/wallust.theme.css' }

@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+# notifpanel - notification centre, right under the bar on the right.
+# Top: your logo, count and Clear button. Then a small Do-not-disturb
+# box, then every past notification (newest first). Click a card to
+# show it again, x to remove it. Esc or click away to close.
+
+import json
+import os
+import subprocess
+import time
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk, Gdk, GLib, GdkPixbuf
+
+LOGO = os.path.expanduser("~/.config/dunst/logo.png")
+WIDTH = 380
+
+
+def run(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+    except FileNotFoundError:
+        return ""
+
+
+def bar_update():
+    subprocess.Popen([os.path.expanduser("~/.local/bin/barupdate")])
+
+
+def history():
+    """Past notifications from dunst, newest first."""
+    try:
+        data = json.loads(run("dunstctl", "history"))["data"][0]
+    except (ValueError, KeyError, IndexError):
+        return []
+    items = []
+    for n in data:
+        def get(key):
+            return str(n.get(key, {}).get("data", ""))
+        items.append({
+            "id": get("id"), "app": get("appname"), "summary": get("summary"),
+            "body": get("body").replace("\n", " ")[:160], "icon": get("icon_path"),
+            "ts": int(n.get("timestamp", {}).get("data", 0) or 0),
+        })
+    items.sort(key=lambda i: i["ts"], reverse=True)
+    return items
+
+
+def ago(ts):
+    """dunst timestamps are microseconds on the monotonic clock."""
+    s = max(0, int(time.clock_gettime(time.CLOCK_MONOTONIC) - ts / 1e6))
+    if s < 60:
+        return "now"
+    if s < 3600:
+        return f"{s // 60}m ago"
+    if s < 86400:
+        return f"{s // 3600}h ago"
+    return f"{s // 86400}d ago"
+
+
+def image(path, size):
+    for p in (path, LOGO):
+        try:
+            return Gtk.Image.new_from_pixbuf(
+                GdkPixbuf.Pixbuf.new_from_file_at_scale(p, size, size, True))
+        except Exception:
+            continue
+    return Gtk.Image()
+
+
+def label(text, *classes, xalign=0.0):
+    lb = Gtk.Label(label=text, xalign=xalign)
+    for c in classes:
+        lb.get_style_context().add_class(c)
+    return lb
+
+
+class Panel(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="Notifications")
+        self.set_type_hint(Gdk.WindowTypeHint.DIALOG)   # dwm floats dialogs
+        self.set_decorated(False)
+        self.get_style_context().add_class("popup")   # rounded themed border
+        self.set_keep_above(True)
+        self.set_skip_taskbar_hint(True)
+        self.set_default_size(WIDTH, -1)
+
+        outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        outer.set_border_width(14)
+        self.add(outer)
+
+        # Header: logo, title + count, Clear button
+        head = Gtk.Box(spacing=10)
+        head.pack_start(image(LOGO, 32), False, False, 0)
+        self.title = label("", "title")
+        head.pack_start(self.title, True, True, 0)
+        clear = Gtk.Button(label="󰎟  Clear")
+        clear.connect("clicked", self.clear_all)
+        head.pack_end(clear, False, False, 0)
+        outer.pack_start(head, False, False, 0)
+
+        # Small Do-not-disturb box
+        dnd = Gtk.Box(spacing=10)
+        dnd.get_style_context().add_class("card")
+        dnd.pack_start(label("󰂛", "icon"), False, False, 0)
+        dnd.pack_start(label("Do not disturb"), True, True, 0)
+        self.switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        self.switch.set_active(run("dunstctl", "is-paused") == "true")
+        self.switch.connect("notify::active", self.toggle_dnd)
+        dnd.pack_end(self.switch, False, False, 0)
+        outer.pack_start(dnd, False, False, 0)
+
+        # Notification cards (scrolls only when there are many)
+        self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        scroll = self.scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_propagate_natural_height(True)
+        scroll.add(self.list)
+        outer.pack_start(scroll, True, True, 0)
+
+        self.refresh()
+
+        # Close with Esc or when you click somewhere else
+        self.connect("key-press-event",
+                     lambda w, e: Gtk.main_quit() if e.keyval == Gdk.KEY_Escape else None)
+        self.connect("focus-out-event", lambda *a: Gtk.main_quit())
+        self.connect("destroy", Gtk.main_quit)
+
+    def refresh(self, *args):
+        for child in self.list.get_children():
+            child.destroy()
+        items = history()
+        self.title.set_text(f"Notifications  ({len(items)})")
+        if not items:
+            self.list.pack_start(label("No notifications", "dim", xalign=0.5), False, False, 12)
+        for n in items:
+            self.list.pack_start(self.card(n), False, False, 0)
+        self.list.show_all()
+        # Grow with the notifications, up to 5; scroll after that
+        cards = self.list.get_children()[:5]
+        h = sum(c.get_preferred_height_for_width(WIDTH - 28)[1] for c in cards)
+        h += 8 * max(0, len(cards) - 1)
+        self.scroll.set_min_content_height(0)
+        self.scroll.set_max_content_height(max(h, 1))
+        self.scroll.set_min_content_height(h)
+        self.resize(WIDTH, 1)     # shrink to fit
+        return False
+
+    def card(self, n):
+        box = Gtk.Box(spacing=10)
+        box.get_style_context().add_class("card")
+        box.pack_start(image(n["icon"], 36), False, False, 0)
+
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        text.pack_start(label(f"{n['app']} · {ago(n['ts'])}", "dim"), False, False, 0)
+        text.pack_start(label(n["summary"], "summary"), False, False, 0)
+        if n["body"]:
+            body = label(n["body"])
+            body.set_line_wrap(True)
+            body.set_max_width_chars(34)
+            text.pack_start(body, False, False, 0)
+        box.pack_start(text, True, True, 0)
+
+        rm = Gtk.Button(label="󰅖", valign=Gtk.Align.START)
+        rm.get_style_context().add_class("flat")
+        rm.connect("clicked", lambda b, i=n["id"]: self.remove(i))
+        box.pack_end(rm, False, False, 0)
+
+        ev = Gtk.EventBox()
+        ev.add(box)
+        ev.connect("button-press-event", lambda w, e, i=n["id"]: self.show_again(i))
+        return ev
+
+    def show_again(self, nid):
+        run("dunstctl", "history-pop", nid)
+        bar_update()
+        GLib.timeout_add(300, self.refresh)
+
+    def remove(self, nid):
+        run("dunstctl", "history-rm", nid)
+        bar_update()
+        self.refresh()
+
+    def clear_all(self, *args):
+        run("dunstctl", "history-clear")
+        run("dunstctl", "close-all")
+        bar_update()
+        self.refresh()
+
+    def toggle_dnd(self, sw, *args):
+        run("dunstctl", "set-paused", "true" if sw.get_active() else "false")
+        bar_update()
+
+
+def place(win):
+    """Right under the bar, at the right edge (or at the mouse if run by hand)."""
+    try:
+        y = int(os.environ["POPUP_Y"])
+        sw = int(os.environ["POPUP_SW"])
+    except (KeyError, ValueError):
+        win.set_position(Gtk.WindowPosition.MOUSE)
+        return
+    win.move(sw - WIDTH - 8, y + 6)
+
+
+win = Panel()
+place(win)
+win.show_all()
+Gtk.main()

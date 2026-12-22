@@ -1,0 +1,40 @@
+#!/bin/sh
+# setwall - change wallpaper with a transition, then recolour everything
+# live. dwm is NOT restarted, so windows keep their place and size.
+# Usage:  setwall                 random wallpaper, random effect
+#         setwall image.jpg       that wallpaper, random effect
+#         setwall image.jpg fade  that wallpaper, fade effect
+
+export PATH="$HOME/.local/bin:$PATH"
+WALLDIR="$HOME/wallpapers"
+EFFECT="${2:-random}"   # change "random" to e.g. "circle" to always use one effect
+
+# Pick the image: the one given, or a random one
+img="${1:-$(find "$WALLDIR" -type f | shuf -n 1)}"
+[ -f "$img" ] || { notify-send "setwall" "No image: $img"; exit 1; }
+
+# Animate from the current wallpaper (plain switch the first time)
+old="$(cat "$HOME/.cache/current-wallpaper" 2>/dev/null)"
+if [ -f "$old" ] && [ "$old" != "$img" ]; then
+  walltrans "$old" "$img" "$EFFECT"
+else
+  feh --bg-fill "$img"
+fi
+echo "$img" > "$HOME/.cache/current-wallpaper"
+
+# New colours for dwm, rofi and kitty (open terminals change right away)
+wallust run "$img" >/dev/null
+dunstctl reload 2>/dev/null || { pkill -x dunst; dunst & }   # recolour notifications
+
+# Same picture on the login/lock screen (if set up)
+cp "$img" /usr/share/backgrounds/login.jpg 2>/dev/null
+
+# Tell dwm to load the new colours (Ctrl+Shift+F5 -> reloadcolors)
+xdotool key --clearmodifiers ctrl+shift+F5
+"$HOME/.local/bin/picomcolor"   # glow in the new accent colour
+
+# Login screen gets the same wallpaper
+cp -f "$(cat "$HOME/.cache/current-wallpaper")" /usr/share/sddm/themes/rice/background.jpg 2>/dev/null
+
+# Spotify colours: spicetify wants them without "#"
+sed -i "s/= *#/= /" "$HOME/.config/spicetify/Themes/Wallust/color.ini" 2>/dev/null

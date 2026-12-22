@@ -1,0 +1,11 @@
+#!/bin/sh
+# screenshot - full | area | window. Saves to ~/Pictures/Screenshots and copies it.
+dir="$HOME/Pictures/Screenshots"; mkdir -p "$dir"
+f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+case "$1" in
+  area)   maim -s -u -b 2 -c 0.8,0.6,1,0.4 -l "$f" || exit 0 ;;   # Esc cancels
+  window) maim -u -i "$(xdotool getactivewindow)" "$f" ;;
+  *)      maim -u "$f" ;;
+esac
+xclip -selection clipboard -t image/png < "$f"
+notify-send -h string:x-dunst-stack-tag:screenshot -i "$f" "Screenshot" "Saved and copied - paste with Ctrl+V"

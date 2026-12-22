@@ -1,0 +1,8 @@
+#!/bin/sh
+# displaymenu - choose how to use an external screen (Alt+K)
+d="$HOME/.local/bin/displaymode"
+exec "$HOME/.local/bin/iconmenu" "Display" \
+  "󰍺|Extend|$d extend" \
+  "󰌢|PC screen only|$d pc" \
+  "󰍹|Second screen only|$d second" \
+  "󰹑|Duplicate|$d duplicate"

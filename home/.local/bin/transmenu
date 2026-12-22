@@ -1,0 +1,24 @@
+#!/bin/sh
+# transmenu - choose how see-through kitty and rofi are.
+# Usage: transmenu        pick from a menu
+#        transmenu 70     set 70% opaque directly
+
+# Pick a value: from the command line or from a rofi menu
+p="$1"
+[ -z "$p" ] && p=$(printf '100\n90\n85\n80\n75\n70\n60\n50\n40\n' |
+  rofi -dmenu -p "󰂵 Opacity %" -theme-str 'window { width: 300px; } listview { lines: 9; }')
+case "$p" in ''|*[!0-9]*) exit 0 ;; esac     # cancelled or not a number
+[ "$p" -gt 100 ] && p=100; [ "$p" -lt 10 ] && p=10
+
+# kitty: background_opacity 0.10 - 1.00, then reload all kitty windows
+dec=$(awk "BEGIN { printf \"%.2f\", $p / 100 }")
+sed -i "s/^background_opacity.*/background_opacity      $dec/" ~/.config/kitty/kitty.conf
+pkill -USR1 -x kitty
+
+# rofi: same opacity as a hex alpha (e.g. 75% -> BF), in the template
+# (for future wallpapers) and in the current colours (for right now)
+hex=$(printf '%02X' $((p * 255 / 100)))
+sed -i "s/\(bg-trans: *{{background}}\)[0-9A-Fa-f]\{2\}/\1$hex/" ~/.config/wallust/templates/colors-rofi.rasi
+sed -i "s/\(bg-trans: *#[0-9A-Fa-f]\{6\}\)[0-9A-Fa-f]\{2\}/\1$hex/" ~/.config/rofi/colors.rasi
+
+notify-send -h string:x-dunst-stack-tag:opacity "Opacity" "Terminals and menus: $p%"

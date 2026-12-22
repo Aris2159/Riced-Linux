@@ -1,0 +1,23 @@
+#!/bin/sh
+# mediakey - volume / brightness / mic / player keys, with a popup showing the level
+osd() { notify-send -h string:x-dunst-stack-tag:osd -t 1200 "$@"; }
+lvl() { osd -h int:value:"$2" "$1" "$2%"; }
+
+# Brightness: real backlight on a laptop, software dimming in a VM
+bget() { if ! systemd-detect-virt -q && command -v brightnessctl >/dev/null && ls /sys/class/backlight/* >/dev/null 2>&1; then brightnessctl -m | cut -d, -f4 | tr -d %; else "$HOME/.local/bin/bright"; fi; }
+bset() { if ! systemd-detect-virt -q && command -v brightnessctl >/dev/null && ls /sys/class/backlight/* >/dev/null 2>&1; then brightnessctl -q set "$1"; else b=$("$HOME/.local/bin/bright"); case "$1" in *+) n=$((b+5)) ;; *) n=$((b-5)) ;; esac; [ $n -gt 100 ] && n=100; [ $n -lt 10 ] && n=10; "$HOME/.local/bin/bright" set $n; fi; }
+
+case "$1" in
+  volup)      pamixer -u -i 5; lvl "󰕾  Volume" "$(pamixer --get-volume)" ;;
+  voldown)    pamixer -u -d 5; lvl "󰖀  Volume" "$(pamixer --get-volume)" ;;
+  mute)       pamixer -t
+              if [ "$(pamixer --get-mute)" = true ]; then osd "󰝟  Muted"; else lvl "󰕾  Volume" "$(pamixer --get-volume)"; fi ;;
+  micmute)    pamixer --default-source -t
+              if [ "$(pamixer --default-source --get-mute)" = true ]; then osd "󰍭  Microphone muted"; else osd "󰍬  Microphone on"; fi ;;
+  brightup)   bset 5%+; lvl "󰃠  Brightness" "$(bget)" ;;
+  brightdown) bset 5%-; lvl "󰃞  Brightness" "$(bget)" ;;
+  play)       playerctl play-pause ;;
+  next)       playerctl next ;;
+  prev)       playerctl previous ;;
+esac
+pkill -USR1 -x statusbar   # bar shows the new value straight away

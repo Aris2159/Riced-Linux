@@ -1,0 +1,53 @@
+#!/bin/sh
+# walltrans - animate from the old wallpaper to the new one.
+# Usage: walltrans OLD NEW [effect]
+# Effects: fade wipe-left wipe-right wipe-down wipe-up circle box diagonal blur pixelate
+#          random (default) picks one of them.
+
+old="$1"; new="$2"; fx="${3:-random}"
+
+FRAMES=12        # more = smoother but slower to prepare
+W=960; H=540     # frame size (scaled up to the screen while animating)
+DELAY=0.03       # seconds between frames
+
+EFFECTS="fade wipe-left wipe-right wipe-down wipe-up circle box diagonal blur pixelate"
+[ "$fx" = random ] && fx=$(printf '%s\n' $EFFECTS | shuf -n 1)
+
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+# Old and new image at the same size
+magick "$old" -resize "${W}x${H}^" -gravity center -extent "${W}x${H}" "$tmp/a.png"
+magick "$new" -resize "${W}x${H}^" -gravity center -extent "${W}x${H}" "$tmp/b.png"
+
+# Show the new image (b) over the old one (a) wherever the mask is white
+masked() { magick "$tmp/a.png" "$tmp/b.png" \( -size "${W}x${H}" xc:black -fill white -draw "$1" \) -composite "$2"; }
+
+# Build frame number $1 (1..FRAMES)
+frame() {
+  i=$1; p=$((i * 100 / FRAMES)); out="$tmp/f$(printf %02d "$i").png"
+  half=$((FRAMES / 2))
+  case $fx in
+    fade)       magick "$tmp/a.png" "$tmp/b.png" -compose dissolve -define compose:args=$p -composite "$out" ;;
+    wipe-left)  masked "rectangle 0,0 $((W * p / 100)),$H" "$out" ;;
+    wipe-right) masked "rectangle $((W - W * p / 100)),0 $W,$H" "$out" ;;
+    wipe-down)  masked "rectangle 0,0 $W,$((H * p / 100))" "$out" ;;
+    wipe-up)    masked "rectangle 0,$((H - H * p / 100)) $W,$H" "$out" ;;
+    circle)     r=$((p * 560 / 100)); masked "circle $((W/2)),$((H/2)) $((W/2 + r)),$((H/2))" "$out" ;;
+    box)        bw=$((W * p / 200)); bh=$((H * p / 200)); masked "rectangle $((W/2 - bw)),$((H/2 - bh)) $((W/2 + bw)),$((H/2 + bh))" "$out" ;;
+    diagonal)   d=$(((W + H) * p / 100)); masked "polygon 0,0 $d,0 0,$d" "$out" ;;
+    blur)       # old gets blurrier, then new comes into focus
+      if [ "$i" -le "$half" ]; then magick "$tmp/a.png" -blur "0x$((i * 2))" "$out"
+      else magick "$tmp/b.png" -blur "0x$(((FRAMES - i) * 2))" "$out"; fi ;;
+    pixelate)   # old breaks into big pixels, new sharpens back
+      if [ "$i" -le "$half" ]; then px=$((2 + i * 6)); src="$tmp/a.png"
+      else px=$((2 + (FRAMES - i) * 6)); src="$tmp/b.png"; fi
+      magick "$src" -sample "$((W / px))x" -sample "${W}x${H}!" "$out" ;;
+  esac
+}
+
+# Build all frames at the same time (uses all CPU cores), then play them
+i=1; while [ $i -le $FRAMES ]; do frame $i & i=$((i + 1)); done; wait
+for f in "$tmp"/f*.png; do feh --no-fehbg --bg-fill "$f"; sleep $DELAY; done
+
+# Finish on the full-quality image
+feh --bg-fill "$new"
