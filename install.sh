@@ -85,6 +85,24 @@ else
   sudo systemctl enable autorandr 2>/dev/null || true   # monitors plug in automatically
 fi
 
+# ---- Laptop hardware (skipped in a VM) -------------------------------------
+if [ $VM = 0 ]; then
+  say "Laptop: Intel sound + graphics drivers, touchpad, battery saver"
+  # sof-firmware: speakers + mic on modern Intel laptops; intel-media-driver: video decoding
+  sudo pacman -S --needed --noconfirm sof-firmware alsa-ucm-conf mesa vulkan-intel intel-media-driver tlp
+  sudo systemctl enable tlp 2>/dev/null || true
+  # Touchpad: tap to click, two-finger right click, ignore palm while typing
+  sudo mkdir -p /etc/X11/xorg.conf.d
+  printf '%s\n' 'Section "InputClass"' \
+    '    Identifier "touchpad"' \
+    '    MatchIsTouchpad "on"' \
+    '    Driver "libinput"' \
+    '    Option "Tapping" "on"' \
+    '    Option "ClickMethod" "clickfinger"' \
+    '    Option "DisableWhileTyping" "on"' \
+    'EndSection' | sudo tee /etc/X11/xorg.conf.d/30-touchpad.conf >/dev/null
+fi
+
 # ---- Colours + build dwm ---------------------------------------------------
 say "Colours from the wallpaper, then building dwm"
 wallust run "$HOME/wallpapers/$cur" >/dev/null || true
