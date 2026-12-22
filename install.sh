@@ -1,7 +1,7 @@
 #!/bin/bash
 # install.sh - sets up this dwm rice on a fresh Arch install, in one go.
 # Run as your normal user (not root), with internet:
-#   git clone https://github.com/Aris2159/dotfiles ~/dotfiles && ~/dotfiles/install.sh
+#   git clone https://github.com/Aris2159/Riced-Linux ~/dotfiles && ~/dotfiles/install.sh
 set -e
 R="$(cd "$(dirname "$0")" && pwd)"
 [ "$(id -u)" -eq 0 ] && { echo "Run as your normal user, not root."; exit 1; }

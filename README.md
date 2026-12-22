@@ -38,7 +38,7 @@ Install, reboot, remove the USB drive or ISO, and log in.
 ## 2. Install the rice (one command)
 
 ~~sh
-sudo pacman -S --needed git && git clone https://github.com/Aris2159/dotfiles ~/dotfiles && ~/dotfiles/install.sh
+sudo pacman -S --needed git && git clone https://github.com/Aris2159/Riced-Linux ~/dotfiles && ~/dotfiles/install.sh
 ~~
 
 It installs every package (including AUR ones), copies the configs, builds dwm,
